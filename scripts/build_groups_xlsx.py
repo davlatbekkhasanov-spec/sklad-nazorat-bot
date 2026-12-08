@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSIGNMENTS = ROOT / "ASSIGNMENTS_CURRENT.txt"
 OUT_XLSX = ROOT / "groups.xlsx"
 
-FARRUX = "Ражаббоев Пулат"
+FARRUX = "Ражабов Асадбек"
 PULAT = FARRUX
 OZODBek = "Ibodullaev Shoxijaxon"
 SHOXIJAXON = OZODBek
