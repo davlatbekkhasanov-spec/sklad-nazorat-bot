@@ -8,7 +8,10 @@
 |--------|-------|----------------|
 | Davronov Davrbek | 6510829704 | 540927 (unchanged slot) |
 | Rajabov Asadbek | 2051507685 | 431205 |
-| Shodiboev Shuxrat | 2053863653 | 718304 |
+| Shodiboev Shuxrat | 2053863653 | **718304** (new separate row; not Yunus slot) |
+| Sagdullaev Yunus (restored) | **6991673998** | hub PIN **1111**; sklad inactive (no folders) |
+
+**Correction (2026-12-08):** Yunus must **not** be replaced on row `6991673998`. Shuxrat is a **separate** `employees` row / registry entry.
 
 **Prepared:** 2026-12-08 (Asia/Tashkent)
 
