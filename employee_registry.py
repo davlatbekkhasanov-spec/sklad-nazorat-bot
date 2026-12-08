@@ -482,14 +482,37 @@ def all_team_tg_ids() -> frozenset[int]:
     return frozenset(TG_EMPLOYEE.keys()) | frozenset(LEGACY_TG_ID_MAP.keys())
 
 
-def operator_display_name(tg_id: int) -> str:
+def is_team_member(
+    telegram_id: int | None,
+    *,
+    extra_admin_ids: frozenset[int] | set[int] | None = None,
+) -> bool:
+    if is_registered_team_member(telegram_id):
+        return True
+    if extra_admin_ids and telegram_id is not None and int(telegram_id) in extra_admin_ids:
+        return True
+    return False
+
+
+def operator_display_name(tg_id: int, full_name: str | None = None) -> str:
     u = int(tg_id)
     if u in TG_EMPLOYEE:
         return TG_EMPLOYEE[u]
     canon = canonical_tg_id(u)
     if canon and canon in TG_EMPLOYEE:
         return TG_EMPLOYEE[canon]
+    if full_name:
+        raw = full_name.strip()
+        if raw:
+            canon_name = canonical_employee_name(raw)
+            if canon_name and canon_name != raw:
+                return canon_name
+            return raw
     return f"ID {tg_id}"
+
+
+def display_name_for_user(tg_id: int, full_name: str | None = None) -> str:
+    return operator_display_name(tg_id, full_name)
 
 
 def resolve_employee_tg_id(name: str) -> int | None:
