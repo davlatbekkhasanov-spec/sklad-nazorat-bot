@@ -38,6 +38,7 @@ from bot_ui import (
 )
 from report_card import build_report_card_data, render_report_card_png
 from texts import (
+    BTN_ACTIVE_CHECKS,
     BTN_ACTIVE_CHECKS_ALL,
     BTN_ADD_EMP,
     BTN_ADD_EMP_ALL,
