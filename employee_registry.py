@@ -573,12 +573,20 @@ def migrate_sqlite_employee_row(
         return "deactivated_legacy"
 
     if not pulat_id and default_password is not None:
+        cursor.execute("SELECT id FROM employees WHERE name = ?", (SKLAD_ASADBEK_NAME,))
+        existing = cursor.fetchone()
+        if existing:
+            cursor.execute(
+                "UPDATE employees SET telegram_id = ?, password = ?, is_active = 1 WHERE id = ?",
+                (ASADBEK_TG_ID, default_password, int(existing["id"])),
+            )
+            return "updated"
         cursor.execute(
             """
             INSERT INTO employees (name, role, is_active, created_at, password, telegram_id)
             VALUES (?, 'employee', 1, ?, ?, ?)
             """,
-            (SKLAD_PULAT_NAME, now_iso, default_password, PULAT_TG_ID),
+            (SKLAD_ASADBEK_NAME, now_iso, default_password, ASADBEK_TG_ID),
         )
         return "inserted"
 
