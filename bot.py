@@ -128,10 +128,13 @@ if not GROUP_ID:
 
 
 from employee_registry import (
+    ASADBEK_TG_ID,
     CANONICAL_DILNOZA,
     CANONICAL_PULAT,
+    DAVRBEK_TG_ID,
     DILNOZA_TG_ID,
     SHOXIJAXON_TG_ID,
+    SKLAD_ABDULLO_NAME,
     SKLAD_PULAT_NAME,
     migrate_sqlite_employee_row,
     sklad_employee_name,
@@ -777,6 +780,7 @@ def setup_db():
         or DEFAULT_PASSWORDS.get(CANONICAL_PULAT, "431205"),
         now_iso=now_str(),
     )
+    _migrate_abdullo_davrbek_telegram(cursor)
     _migrate_shoxijaxon_telegram(cursor)
     _migrate_shoxijaxon_assignments(cursor)
     _migrate_canonical_db_names(cursor)
@@ -929,6 +933,57 @@ def _migrate_shoxijaxon_assignments(cursor) -> int:
                 (old_id,),
             )
     return moved
+
+
+def _migrate_abdullo_davrbek_telegram(cursor) -> None:
+    """Мустафоев Абдулло papkalari → Davrbek TG; eski Abdullo/Diyorbek ID larni tozalash."""
+    from employee_registry import LEGACY_TG_ID_MAP
+
+    abdullo_names = (
+        SKLAD_ABDULLO_NAME,
+        "Mustafoev Abdullo",
+        "Abdullo Mustafoyev",
+        "Zaynitdinov Diyorbek",
+        "Davronov Davrbek",
+    )
+    legacy_tgs: set[int] = {6931958983, 5603088321}
+    for old, new in LEGACY_TG_ID_MAP.items():
+        if int(new) == int(DAVRBEK_TG_ID):
+            legacy_tgs.add(int(old))
+    legacy_tgs.discard(int(DAVRBEK_TG_ID))
+
+    for old_tg in legacy_tgs:
+        cursor.execute(
+            "UPDATE employees SET telegram_id = NULL WHERE telegram_id = ? AND telegram_id != ?",
+            (old_tg, DAVRBEK_TG_ID),
+        )
+
+    target_id = None
+    for nm in abdullo_names:
+        cursor.execute("SELECT id FROM employees WHERE name = ? LIMIT 1", (nm,))
+        row = cursor.fetchone()
+        if row:
+            target_id = int(row["id"])
+            break
+
+    if target_id is None:
+        return
+
+    cursor.execute(
+        "UPDATE employees SET telegram_id = NULL WHERE telegram_id = ? AND id != ?",
+        (DAVRBEK_TG_ID, target_id),
+    )
+    cursor.execute(
+        "UPDATE employees SET name = ?, telegram_id = ?, is_active = 1 WHERE id = ?",
+        (SKLAD_ABDULLO_NAME, DAVRBEK_TG_ID, target_id),
+    )
+    for nm in abdullo_names:
+        if nm == SKLAD_ABDULLO_NAME:
+            continue
+        cursor.execute(
+            "UPDATE employees SET is_active = 0, telegram_id = NULL WHERE name = ? AND id != ?",
+            (nm, target_id),
+        )
 
 
 def _migrate_shoxijaxon_telegram(cursor) -> None:
