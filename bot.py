@@ -2886,25 +2886,73 @@ async def main():
         logging.exception("sklad hub backfill xato")
     from aiogram.exceptions import TelegramConflictError
 
-    from telegram_polling_guard import WebhookLockdownError, ensure_polling_mode, webhook_watchdog
+    from telegram_token_protection import (
+        WEBHOOK_PATH,
+        WebhookLockdownError,
+        WebhookSetupError,
+        ensure_polling_mode,
+        ensure_production_webhook,
+        load_transport_config,
+        webhook_watchdog,
+    )
 
+    transport = load_transport_config()
     bot = Bot(token=BOT_TOKEN)
     try:
-        await ensure_polling_mode(bot)
         await verify_bot_identity(bot, expected_username=_SECURITY_CFG["expected_username"])
+        if transport["mode"] == "polling":
+            await ensure_polling_mode(bot)
+            asyncio.create_task(webhook_watchdog(bot))
+            logging.info(
+                "TELEGRAM_USE_POLLING=1 — dev polling. 409 = duplicate getUpdates; revoke token if hijacked."
+            )
+            try:
+                await dp.start_polling(bot, drop_pending_updates=True)
+            except TelegramConflictError:
+                logging.critical(
+                    "Telegram 409 Conflict: another getUpdates client holds BOT_TOKEN — "
+                    "stop duplicates or revoke token"
+                )
+                raise
+        else:
+            await ensure_production_webhook(
+                bot,
+                webhook_url=transport["webhook_url"],
+                secret=transport["webhook_secret"],
+                drop_pending=True,
+            )
+            from aiohttp import web
+            from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
+
+            async def _health(_request: web.Request) -> web.Response:
+                return web.Response(text="ok")
+
+            app = web.Application()
+            webhook_handler = SimpleRequestHandler(
+                dispatcher=dp,
+                bot=bot,
+                secret_token=transport["webhook_secret"],
+            )
+            webhook_handler.register(app, path=WEBHOOK_PATH)
+            app.router.add_get("/", _health)
+            app.router.add_get("/health", _health)
+            setup_application(app, dp, bot=bot)
+
+            runner = web.AppRunner(app)
+            await runner.setup()
+            site = web.TCPSite(runner, host="0.0.0.0", port=transport["port"])
+            await site.start()
+            logging.info(
+                "Webhook mode on 0.0.0.0:%s path=%s (no polling — avoids HTTP 409)",
+                transport["port"],
+                WEBHOOK_PATH,
+            )
+            await asyncio.Event().wait()
     except WebhookLockdownError:
         logging.critical("Startup aborted: foreign webhook — revoke token in BotFather if hijacked")
         raise
-    asyncio.create_task(webhook_watchdog(bot))
-    logging.info(
-        "Starting polling (single instance). HTTP 409 Conflict = token used elsewhere — revoke at BotFather."
-    )
-    try:
-        await dp.start_polling(bot, drop_pending_updates=True)
-    except TelegramConflictError:
-        logging.critical(
-            "Telegram 409 Conflict: another getUpdates client holds BOT_TOKEN — stop duplicates or revoke token"
-        )
+    except WebhookSetupError:
+        logging.critical("Startup aborted: webhook setup/verify failed — check WEBHOOK_BASE_URL and WEBHOOK_SECRET")
         raise
 
 

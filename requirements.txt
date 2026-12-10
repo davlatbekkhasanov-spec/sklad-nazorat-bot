@@ -1,4 +1,5 @@
 aiogram
+aiohttp
 python-dotenv
 pandas
 openpyxl
