@@ -125,6 +125,18 @@ if not ADMIN_ID:
 if not GROUP_ID:
     raise ValueError("GROUP_ID topilmadi. .env faylni tekshiring.")
 
+from bot_security import (
+    PrivateAccessMiddleware,
+    PrivateCallbackMiddleware,
+    SpamSlashMiddleware,
+    load_security_config,
+    make_is_admin,
+    verify_bot_identity,
+)
+
+_SECURITY_CFG = load_security_config(admin_id=ADMIN_ID)
+_IS_ADMIN = make_is_admin(_SECURITY_CFG)
+
 
 from employee_registry import (
     CANONICAL_DILNOZA,
@@ -294,7 +306,14 @@ def is_private(message: Message) -> bool:
 
 
 def is_admin(user_id: int) -> bool:
-    return user_id == ADMIN_ID
+    return _IS_ADMIN(user_id)
+
+
+def _private_employee_access(telegram_id: int) -> bool:
+    return (
+        get_employee_by_tg(telegram_id) is not None
+        or get_logged_in_employee(telegram_id) is not None
+    )
 
 
 def yes_no_keyboard() -> ReplyKeyboardMarkup:
@@ -1276,6 +1295,21 @@ class SubmitState(StatesGroup):
     waiting_wrong_location_count = State()
     waiting_fixed_now = State()
     waiting_comment = State()
+
+
+dp.message.middleware(SpamSlashMiddleware(_IS_ADMIN))
+dp.message.middleware(
+    PrivateAccessMiddleware(
+        _IS_ADMIN,
+        login_state_key=LoginState.waiting_password.state,
+        login_buttons=set(BTN_LOGIN_ALL),
+        group_id=GROUP_ID,
+        has_employee_access=_private_employee_access,
+    )
+)
+dp.callback_query.middleware(
+    PrivateCallbackMiddleware(_IS_ADMIN, has_employee_access=_private_employee_access)
+)
 
 
 # ==========================================
@@ -2850,12 +2884,28 @@ async def main():
                 )
     except Exception:
         logging.exception("sklad hub backfill xato")
-    from telegram_polling_guard import ensure_polling_mode, webhook_watchdog
+    from aiogram.exceptions import TelegramConflictError
+
+    from telegram_polling_guard import WebhookLockdownError, ensure_polling_mode, webhook_watchdog
 
     bot = Bot(token=BOT_TOKEN)
-    await ensure_polling_mode(bot)
+    try:
+        await ensure_polling_mode(bot)
+        await verify_bot_identity(bot, expected_username=_SECURITY_CFG["expected_username"])
+    except WebhookLockdownError:
+        logging.critical("Startup aborted: foreign webhook — revoke token in BotFather if hijacked")
+        raise
     asyncio.create_task(webhook_watchdog(bot))
-    await dp.start_polling(bot, drop_pending_updates=True)
+    logging.info(
+        "Starting polling (single instance). HTTP 409 Conflict = token used elsewhere — revoke at BotFather."
+    )
+    try:
+        await dp.start_polling(bot, drop_pending_updates=True)
+    except TelegramConflictError:
+        logging.critical(
+            "Telegram 409 Conflict: another getUpdates client holds BOT_TOKEN — stop duplicates or revoke token"
+        )
+        raise
 
 
 if __name__ == "__main__":
