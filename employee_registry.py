@@ -576,6 +576,18 @@ def sklad_employee_name(name: str) -> str:
     return raw
 
 
+def _claim_telegram_id(cursor, employee_id: int, telegram_id: int) -> None:
+    """Boshqa qatorlardagi tg_id ni bo'shatib, berilgan xodimga biriktiradi."""
+    cursor.execute(
+        "UPDATE employees SET telegram_id = NULL WHERE telegram_id = ? AND id != ?",
+        (telegram_id, employee_id),
+    )
+    cursor.execute(
+        "UPDATE employees SET telegram_id = ? WHERE id = ?",
+        (telegram_id, employee_id),
+    )
+
+
 def migrate_sqlite_employee_row(
     cursor,
     *,
@@ -604,20 +616,26 @@ def migrate_sqlite_employee_row(
 
     if legacy_id and not pulat_id:
         cursor.execute(
-            "UPDATE employees SET name = ?, telegram_id = ? WHERE id = ?",
-            (SKLAD_PULAT_NAME, ASADBEK_TG_ID, legacy_id),
+            "UPDATE employees SET name = ? WHERE id = ?",
+            (SKLAD_PULAT_NAME, legacy_id),
         )
+        _claim_telegram_id(cursor, legacy_id, ASADBEK_TG_ID)
         return "renamed"
 
     if legacy_id and pulat_id and legacy_id != pulat_id:
         cursor.execute("UPDATE employees SET is_active = 0 WHERE id = ?", (legacy_id,))
         cursor.execute(
-            "UPDATE employees SET name = ?, telegram_id = ? WHERE id = ?",
-            (SKLAD_PULAT_NAME, ASADBEK_TG_ID, pulat_id),
+            "UPDATE employees SET name = ? WHERE id = ?",
+            (SKLAD_PULAT_NAME, pulat_id),
         )
+        _claim_telegram_id(cursor, pulat_id, ASADBEK_TG_ID)
         return "deactivated_legacy"
 
     if not pulat_id and default_password is not None:
+        cursor.execute(
+            "UPDATE employees SET telegram_id = NULL WHERE telegram_id = ?",
+            (ASADBEK_TG_ID,),
+        )
         cursor.execute(
             """
             INSERT INTO employees (name, role, is_active, created_at, password, telegram_id)
@@ -629,9 +647,10 @@ def migrate_sqlite_employee_row(
 
     if pulat_id:
         cursor.execute(
-            "UPDATE employees SET name = ?, telegram_id = ? WHERE id = ?",
-            (SKLAD_PULAT_NAME, ASADBEK_TG_ID, pulat_id),
+            "UPDATE employees SET name = ? WHERE id = ?",
+            (SKLAD_PULAT_NAME, pulat_id),
         )
+        _claim_telegram_id(cursor, pulat_id, ASADBEK_TG_ID)
     return "ok"
 
 
