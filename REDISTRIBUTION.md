@@ -6,16 +6,17 @@
 
 ## Joriy jami (`groups.xlsx`)
 
+Manba: `docs/Номенклатура.0.2 (4).xlsx` → `python scripts/import_nomenclature_xlsx.py <fayl>`.
+
 | Xodim | Papka |
 |--------|-------|
-| Rajabboev Pulat | 28 |
-| Ibodullaev Shoxijaxon | 17 |
-| Ravshanov Ziyodullo | 22 |
-| Azatova Dilnoza | 52 |
-| Toxirov Muslimbek | 28 |
-| Mustafoev Abdullo | 28 |
-| **Jami** | **175** |
+| Ражабов Асадбек | 26 |
+| Ibodullaev Shoxijaxon | 24 |
+| Равшанов Зиёдулло | 27 |
+| Azatova Dilnoza | 32 |
+| Тохиров Муслимбек | 25 |
+| Давронов Дарвбек | 25 |
+| Shodiboev Shuxrat | 25 |
+| **Jami** | **184** |
 
-**Sindorga o'tkazildi (8 ta):** Lampy, Fonari, LCD-planshety, Planshety dlya dokumentov, Planshet dlya risovaniya, Osmastki (Trodat), Podstavki dlya ruchek, Ruchki (Pilot).
-
-Excel yangilash: `python scripts/build_groups_xlsx.py`
+Eski `build_groups_xlsx.py` (Pulat/Abdullo taqsimoti) — faqat tarixiy; yangi import uchun nomenclature skripti.

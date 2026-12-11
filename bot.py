@@ -130,24 +130,29 @@ if not GROUP_ID:
 from employee_registry import (
     ASADBEK_TG_ID,
     CANONICAL_DILNOZA,
-    CANONICAL_PULAT,
+    CANONICAL_SHUXRAT,
+    CANONICAL_YUNUS,
     DAVRBEK_TG_ID,
     DILNOZA_TG_ID,
     SHOXIJAXON_TG_ID,
-    SKLAD_ABDULLO_NAME,
-    SKLAD_PULAT_NAME,
+    SHUXRAT_TG_ID,
+    YUNUS_TG_ID,
+    SKLAD_ASADBEK_NAME,
+    SKLAD_DAVRBEK_NAME,
     migrate_sqlite_employee_row,
     sklad_employee_name,
 )
 
+SHUXRAT_SKLAD_PASSWORD = "718304"
+
 # Faqat groups.xlsx dagi sanalovchi xodimlar (Sagdullaev — papka yo'q, ro'yxatdan chiqarilgan)
 ACTIVE_SKLAD_EMPLOYEE_NAMES: frozenset[str] = frozenset(
     {
-        "Ражаббоев Пулат",
+        SKLAD_ASADBEK_NAME,
         "Ibodullaev Shoxijaxon",
         "Тохиров Муслимбек",
         "Равшанов Зиёдулло",
-        "Мустафоев Абдулло",
+        SKLAD_DAVRBEK_NAME,
         "Azatova Dilnoza",
         CANONICAL_SHUXRAT,
     }
@@ -156,11 +161,11 @@ ACTIVE_SKLAD_EMPLOYEE_NAMES: frozenset[str] = frozenset(
 DEFAULT_PASSWORDS = {
     name: pwd
     for name, pwd in {
-        "Ражаббоев Пулат": "431205",
+        SKLAD_ASADBEK_NAME: "431205",
         "Ibodullaev Shoxijaxon": "582614",
         "Тохиров Муслимбек": "295731",
         "Равшанов Зиёдулло": "816452",
-        "Мустафоев Абдулло": "540927",
+        SKLAD_DAVRBEK_NAME: "540927",
         "Azatova Dilnoza": "673184",
         CANONICAL_SHUXRAT: SHUXRAT_SKLAD_PASSWORD,
     }.items()
@@ -200,9 +205,13 @@ LEGACY_INACTIVE_EMPLOYEE_NAMES: tuple[str, ...] = (
 
 SKLAD_DB_CANONICAL_NAMES: dict[str, str] = {
     "Ravshanov Ziyodullo": "Равшанов Зиёдулло",
-    "Mustafoev Abdullo": "Мустафоев Абдулло",
-    "Rajabboev Pulat": "Ражаббоев Пулат",
-    "Rahabboev Pulat": "Ражаббоев Пулат",
+    "Mustafoev Abdullo": SKLAD_DAVRBEK_NAME,
+    "Мустафоев Абдулло": SKLAD_DAVRBEK_NAME,
+    "Davronov Davrbek": SKLAD_DAVRBEK_NAME,
+    "Rajabboev Pulat": SKLAD_ASADBEK_NAME,
+    "Rahabboev Pulat": SKLAD_ASADBEK_NAME,
+    "Ражаббоев Пулат": SKLAD_ASADBEK_NAME,
+    "Rajabov Asadbek": SKLAD_ASADBEK_NAME,
     "Toxirov Muslimbek": "Тохиров Муслимбек",
 }
 
@@ -778,11 +787,9 @@ def setup_db():
     ensure_default_passwords()
     migrate_sqlite_employee_row(
         cursor,
-        default_password=DEFAULT_PASSWORDS.get("Ражаббоев Пулат")
-        or DEFAULT_PASSWORDS.get(CANONICAL_PULAT, "431205"),
+        default_password=DEFAULT_PASSWORDS.get(SKLAD_ASADBEK_NAME, "431205"),
         now_iso=now_str(),
     )
-    _migrate_abdullo_davrbek_telegram(cursor)
     _migrate_shoxijaxon_telegram(cursor)
     _migrate_shoxijaxon_assignments(cursor)
     _migrate_canonical_db_names(cursor)
@@ -790,6 +797,8 @@ def setup_db():
     deactivated = _migrate_deactivate_legacy_staff(cursor)
     if deactivated:
         logging.info("Deactivated legacy/inactive employees: %s", ", ".join(deactivated))
+    _migrate_roster_dec_2026(cursor)
+    _migrate_restore_yunus_separate_shuxrat(cursor)
     conn.commit()
 
 
@@ -937,54 +946,154 @@ def _migrate_shoxijaxon_assignments(cursor) -> int:
     return moved
 
 
-def _migrate_abdullo_davrbek_telegram(cursor) -> None:
-    """Мустафоев Абдулло papkalari → Davrbek TG; eski Abdullo/Diyorbek ID larni tozalash."""
-    from employee_registry import LEGACY_TG_ID_MAP
+def _migrate_roster_dec_2026(cursor) -> None:
+    """Abdullo/Pulat → Davrbek / Asadbek (joriy groups.xlsx nomlari va tg_id)."""
 
-    abdullo_names = (
-        SKLAD_ABDULLO_NAME,
+    def _slot_row(*legacy_names: str):
+        for nm in legacy_names:
+            cursor.execute(
+                "SELECT id, name, is_active FROM employees WHERE name = ? ORDER BY is_active DESC, id ASC LIMIT 1",
+                (nm,),
+            )
+            row = cursor.fetchone()
+            if row:
+                return int(row["id"])
+        return None
+
+    dav_id = _slot_row(
+        SKLAD_DAVRBEK_NAME,
+        "Мустафоев Абдулло",
         "Mustafoev Abdullo",
         "Abdullo Mustafoyev",
-        "Zaynitdinov Diyorbek",
-        "Davronov Davrbek",
     )
-    legacy_tgs: set[int] = {6931958983, 5603088321}
-    for old, new in LEGACY_TG_ID_MAP.items():
-        if int(new) == int(DAVRBEK_TG_ID):
-            legacy_tgs.add(int(old))
-    legacy_tgs.discard(int(DAVRBEK_TG_ID))
-
-    for old_tg in legacy_tgs:
+    if not dav_id:
+        cursor.execute("SELECT id FROM employees WHERE telegram_id = ? LIMIT 1", (6931958983,))
+        row = cursor.fetchone()
+        dav_id = int(row["id"]) if row else None
+    if dav_id:
+        pwd = DEFAULT_PASSWORDS.get(SKLAD_DAVRBEK_NAME, "540927")
+        for tid in (6931958983, 6510829704):
+            cursor.execute(
+                "UPDATE employees SET telegram_id = NULL WHERE telegram_id = ? AND id != ?",
+                (tid, dav_id),
+            )
         cursor.execute(
-            "UPDATE employees SET telegram_id = NULL WHERE telegram_id = ? AND telegram_id != ?",
-            (old_tg, DAVRBEK_TG_ID),
+            "UPDATE employees SET name = ?, telegram_id = ?, is_active = 1, password = COALESCE(NULLIF(password, ''), ?) WHERE id = ?",
+            (SKLAD_DAVRBEK_NAME, DAVRBEK_TG_ID, pwd, dav_id),
+        )
+        for old in ("Мустафоев Абдулло", "Mustafoev Abdullo", "Abdullo Mustafoyev"):
+            cursor.execute(
+                "UPDATE employees SET is_active = 0, telegram_id = NULL WHERE name = ? AND id != ?",
+                (old, dav_id),
+            )
+
+    asad_id = _slot_row(
+        SKLAD_ASADBEK_NAME,
+        "Ражаббоев Пулат",
+        "Rajabboev Pulat",
+        "Rahabboev Pulat",
+        "Tuvalov Farrux",
+    )
+    if not asad_id:
+        cursor.execute("SELECT id FROM employees WHERE telegram_id = ? LIMIT 1", (7987730795,))
+        row = cursor.fetchone()
+        asad_id = int(row["id"]) if row else None
+    if asad_id:
+        pwd = DEFAULT_PASSWORDS.get(SKLAD_ASADBEK_NAME, "431205")
+        for tid in (7987730795, 2051507685):
+            cursor.execute(
+                "UPDATE employees SET telegram_id = NULL WHERE telegram_id = ? AND id != ?",
+                (tid, asad_id),
+            )
+        cursor.execute(
+            "UPDATE employees SET name = ?, telegram_id = ?, is_active = 1, password = COALESCE(NULLIF(password, ''), ?) WHERE id = ?",
+            (SKLAD_ASADBEK_NAME, ASADBEK_TG_ID, pwd, asad_id),
+        )
+        for old in ("Ражаббоев Пулат", "Rajabboev Pulat", "Rahabboev Pulat", "Tuvalov Farrux", "Тувалов Фаррух"):
+            cursor.execute(
+                "UPDATE employees SET is_active = 0, telegram_id = NULL WHERE name = ? AND id != ?",
+                (old, asad_id),
+            )
+
+
+def _migrate_restore_yunus_separate_shuxrat(cursor) -> None:
+    """Yunus qatorini tiklash; Shuxrat — alohida xodim (6991673998 slot emas)."""
+    yunus_names = (CANONICAL_YUNUS, "Сагдуллаев Юнус")
+
+    cursor.execute(
+        """
+        SELECT id, name, telegram_id FROM employees
+        WHERE name IN (?, ?, ?) OR telegram_id IN (?, ?)
+        ORDER BY id ASC
+        """,
+        (CANONICAL_YUNUS, CANONICAL_SHUXRAT, "Сагдуллаев Юнус", YUNUS_TG_ID, SHUXRAT_TG_ID),
+    )
+    rows = cursor.fetchall()
+
+    yunus_id: int | None = None
+    shux_id: int | None = None
+    for row in rows:
+        rid = int(row["id"])
+        tg = int(row["telegram_id"]) if row["telegram_id"] is not None else None
+        nm = (row["name"] or "").strip()
+        if tg == SHUXRAT_TG_ID or nm == CANONICAL_SHUXRAT:
+            shux_id = rid
+        if tg == YUNUS_TG_ID or nm in yunus_names:
+            yunus_id = rid
+
+    if yunus_id and shux_id and yunus_id == shux_id:
+        cursor.execute(
+            "UPDATE employees SET name = ?, telegram_id = ?, is_active = 0 WHERE id = ?",
+            (CANONICAL_YUNUS, YUNUS_TG_ID, yunus_id),
+        )
+        shux_id = None
+
+    if yunus_id is None:
+        cursor.execute(
+            """
+            INSERT INTO employees (name, role, is_active, created_at, telegram_id)
+            VALUES (?, 'employee', 0, ?, ?)
+            """,
+            (CANONICAL_YUNUS, now_str(), YUNUS_TG_ID),
+        )
+        yunus_id = int(cursor.lastrowid)
+    else:
+        cursor.execute(
+            "UPDATE employees SET name = ?, telegram_id = ?, is_active = 0 WHERE id = ?",
+            (CANONICAL_YUNUS, YUNUS_TG_ID, yunus_id),
         )
 
-    target_id = None
-    for nm in abdullo_names:
-        cursor.execute("SELECT id FROM employees WHERE name = ? LIMIT 1", (nm,))
-        row = cursor.fetchone()
-        if row:
-            target_id = int(row["id"])
-            break
+    if yunus_id:
+        cursor.execute(
+            "UPDATE employees SET telegram_id = NULL WHERE telegram_id = ? AND id != ?",
+            (YUNUS_TG_ID, yunus_id),
+        )
 
-    if target_id is None:
-        return
+    if shux_id and shux_id != yunus_id:
+        cursor.execute(
+            "UPDATE employees SET name = ?, telegram_id = ?, is_active = 1, password = COALESCE(NULLIF(password, ''), ?) WHERE id = ?",
+            (CANONICAL_SHUXRAT, SHUXRAT_TG_ID, SHUXRAT_SKLAD_PASSWORD, shux_id),
+        )
+    else:
+        cursor.execute("SELECT id FROM employees WHERE telegram_id = ? LIMIT 1", (SHUXRAT_TG_ID,))
+        if not cursor.fetchone():
+            cursor.execute(
+                """
+                INSERT INTO employees (name, role, is_active, created_at, password, telegram_id)
+                VALUES (?, 'employee', 1, ?, ?, ?)
+                """,
+                (CANONICAL_SHUXRAT, now_str(), SHUXRAT_SKLAD_PASSWORD, SHUXRAT_TG_ID),
+            )
+            shux_id = int(cursor.lastrowid)
 
-    cursor.execute(
-        "UPDATE employees SET telegram_id = NULL WHERE telegram_id = ? AND id != ?",
-        (DAVRBEK_TG_ID, target_id),
-    )
-    cursor.execute(
-        "UPDATE employees SET name = ?, telegram_id = ?, is_active = 1 WHERE id = ?",
-        (SKLAD_ABDULLO_NAME, DAVRBEK_TG_ID, target_id),
-    )
-    for nm in abdullo_names:
-        if nm == SKLAD_ABDULLO_NAME:
-            continue
+    if shux_id:
+        cursor.execute(
+            "UPDATE employees SET telegram_id = NULL WHERE telegram_id = ? AND id != ?",
+            (SHUXRAT_TG_ID, shux_id),
+        )
         cursor.execute(
             "UPDATE employees SET is_active = 0, telegram_id = NULL WHERE name = ? AND id != ?",
-            (nm, target_id),
+            (CANONICAL_SHUXRAT, shux_id),
         )
 
 

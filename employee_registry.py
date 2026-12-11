@@ -537,8 +537,10 @@ def resolve_employee_tg_id(name: str) -> int | None:
     return None
 
 
-SKLAD_PULAT_NAME = "Ражаббоев Пулат"
-SKLAD_ABDULLO_NAME = "Мустафоев Абдулло"
+SKLAD_DAVRBEK_NAME = "Давронов Дарвбек"
+SKLAD_ASADBEK_NAME = "Ражабов Асадбек"
+SKLAD_PULAT_NAME = SKLAD_ASADBEK_NAME
+SKLAD_ABDULLO_NAME = SKLAD_DAVRBEK_NAME
 SKLAD_SHOXIJAXON_NAME = "Ibodullaev Shoxijaxon"
 SKLAD_FARRUX_NAME = SKLAD_PULAT_NAME
 SKLAD_OZODBek_NAME = SKLAD_SHOXIJAXON_NAME
@@ -566,11 +568,11 @@ def sklad_employee_name(name: str) -> str:
     if _alias_key(raw) in UMID_LEGACY_KEYS or raw in OZODBEK_DISPLAY_NAMES + SHOXIJAXON_DISPLAY_NAMES:
         return SKLAD_SHOXIJAXON_NAME
     if is_tuvalov_legacy(raw) or is_pulat_name(raw) or _alias_key(raw) in ASADBEK_NAME_KEYS:
-        return SKLAD_PULAT_NAME
+        return SKLAD_ASADBEK_NAME
     if raw in TUVALOV_DISPLAY_NAMES + PULAT_DISPLAY_NAMES + ASADBEK_DISPLAY_NAMES:
-        return SKLAD_PULAT_NAME
+        return SKLAD_ASADBEK_NAME
     if is_abdullo_legacy(raw) or _alias_key(raw) in DAVRBEK_NAME_KEYS:
-        return SKLAD_ABDULLO_NAME
+        return SKLAD_DAVRBEK_NAME
     if is_sindor_legacy(raw) or _alias_key(raw) == "рузибоев синдор":
         return CANONICAL_DILNOZA
     return raw
@@ -595,11 +597,11 @@ def migrate_sqlite_employee_row(
     now_iso: str = "",
 ) -> str:
     """
-    Sklad DB: Tuvalov/Farrux → Ражаббоев Пулат; tg_id → Asadbek.
+    Sklad DB: Tuvalov/Farrux/Pulat → Ражабов Асадбек; tg_id → Asadbek.
     Qaytaradi: 'renamed' | 'inserted' | 'deactivated_legacy' | 'ok'.
     """
     pulat_id = None
-    for nm in (SKLAD_PULAT_NAME,) + PULAT_DISPLAY_NAMES + TUVALOV_DISPLAY_NAMES + ASADBEK_DISPLAY_NAMES:
+    for nm in (SKLAD_ASADBEK_NAME,) + PULAT_DISPLAY_NAMES + TUVALOV_DISPLAY_NAMES + ASADBEK_DISPLAY_NAMES:
         cursor.execute("SELECT id FROM employees WHERE name = ?", (nm,))
         row = cursor.fetchone()
         if row:
@@ -617,7 +619,7 @@ def migrate_sqlite_employee_row(
     if legacy_id and not pulat_id:
         cursor.execute(
             "UPDATE employees SET name = ? WHERE id = ?",
-            (SKLAD_PULAT_NAME, legacy_id),
+            (SKLAD_ASADBEK_NAME, legacy_id),
         )
         _claim_telegram_id(cursor, legacy_id, ASADBEK_TG_ID)
         return "renamed"
@@ -626,12 +628,20 @@ def migrate_sqlite_employee_row(
         cursor.execute("UPDATE employees SET is_active = 0 WHERE id = ?", (legacy_id,))
         cursor.execute(
             "UPDATE employees SET name = ? WHERE id = ?",
-            (SKLAD_PULAT_NAME, pulat_id),
+            (SKLAD_ASADBEK_NAME, pulat_id),
         )
         _claim_telegram_id(cursor, pulat_id, ASADBEK_TG_ID)
         return "deactivated_legacy"
 
     if not pulat_id and default_password is not None:
+        cursor.execute("SELECT id FROM employees WHERE name = ?", (SKLAD_ASADBEK_NAME,))
+        existing = cursor.fetchone()
+        if existing:
+            cursor.execute(
+                "UPDATE employees SET telegram_id = ?, password = ?, is_active = 1 WHERE id = ?",
+                (ASADBEK_TG_ID, default_password, int(existing["id"])),
+            )
+            return "updated"
         cursor.execute(
             "UPDATE employees SET telegram_id = NULL WHERE telegram_id = ?",
             (ASADBEK_TG_ID,),
@@ -641,14 +651,14 @@ def migrate_sqlite_employee_row(
             INSERT INTO employees (name, role, is_active, created_at, password, telegram_id)
             VALUES (?, 'employee', 1, ?, ?, ?)
             """,
-            (SKLAD_PULAT_NAME, now_iso, default_password, ASADBEK_TG_ID),
+            (SKLAD_ASADBEK_NAME, now_iso, default_password, ASADBEK_TG_ID),
         )
         return "inserted"
 
     if pulat_id:
         cursor.execute(
             "UPDATE employees SET name = ? WHERE id = ?",
-            (SKLAD_PULAT_NAME, pulat_id),
+            (SKLAD_ASADBEK_NAME, pulat_id),
         )
         _claim_telegram_id(cursor, pulat_id, ASADBEK_TG_ID)
     return "ok"
