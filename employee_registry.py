@@ -4,8 +4,23 @@ from __future__ import annotations
 
 import re
 
-PULAT_TG_ID = 7987730795
+DAVRBEK_TG_ID = 6510829704
+CANONICAL_DAVRBEK = "Davronov Davrbek"
+ABDULLO_TG_ID = DAVRBEK_TG_ID
+CANONICAL_ABDULLO = "Mustafoev Abdullo"
+ABDULLO_LEGACY_TG_ID = ABDULLO_TG_ID
+
+ASADBEK_TG_ID = 2051507685
+CANONICAL_ASADBEK = "Rajabov Asadbek"
+PULAT_TG_ID = ASADBEK_TG_ID
 CANONICAL_PULAT = "Rajabboev Pulat"
+
+SHUXRAT_TG_ID = 2053863653
+CANONICAL_SHUXRAT = "Shodiboev Shuxrat"
+YUNUS_TG_ID = 6991673998
+CANONICAL_YUNUS = "Sagdullaev Yunus"
+YUNUS_LEGACY_TG_ID = YUNUS_TG_ID
+
 SHOXIJAXON_TG_ID = 8922128075
 CANONICAL_SHOXIJAXON = "Ibodullaev Shoxijaxon"
 OXUNJON_TG_ID = 8663341753
@@ -13,31 +28,32 @@ SINDOR_LEGACY_TG_ID = 8547365654
 DILNOZA_TG_ID = 1174833646
 CANONICAL_DILNOZA = "Azatova Dilnoza"
 
-ABDULLO_TG_ID = 6931958983
-CANONICAL_ABDULLO = "Mustafoev Abdullo"
 DIYORBEK_LEGACY_TG_ID = 5603088321
-ABDULLO_LEGACY_TG_ID = ABDULLO_TG_ID
-DIYORBEK_TG_ID = ABDULLO_TG_ID
-CANONICAL_DIYORBEK = CANONICAL_ABDULLO
+DIYORBEK_TG_ID = DIYORBEK_LEGACY_TG_ID
+CANONICAL_DIYORBEK = "Zaynitdinov Diyorbek"
+BEHZOD_LEGACY_TG_ID = 5868453167
+CANONICAL_BEHZOD = "Ganiev Behzod"
+REPLACEMENT_HISTORY_FROM = "2026-08-21"
+RETURN_DAY_ISO = "2026-10-27"
 DAURBEK_TG_ID = 1800401851
 CANONICAL_DAURBEK = "Anvarov Daurbek"
 TULQIN_LEGACY_TG_ID = 6001619806
 
-# Eski importlar (botlar ichidagi backward compat)
 TUVALOV_FARRUX_TG_ID = PULAT_TG_ID
-CANONICAL_TUVALOV = CANONICAL_PULAT
+CANONICAL_TUVALOV = CANONICAL_ASADBEK
 OZODBEK_TG_ID = SHOXIJAXON_TG_ID
 CANONICAL_OZODBEK = CANONICAL_SHOXIJAXON
 
-# Eski Telegram akkauntlar → joriy ID (Shoxijaxon yangi: 8922128075)
 LEGACY_TG_ID_MAP: dict[int, int] = {
     6706402440: SHOXIJAXON_TG_ID,
     924612402: SHOXIJAXON_TG_ID,
     7844168817: SHOXIJAXON_TG_ID,
-    7703650930: PULAT_TG_ID,
+    7703650930: ASADBEK_TG_ID,
+    7987730795: ASADBEK_TG_ID,
     5412958249: OXUNJON_TG_ID,
     8547365654: DILNOZA_TG_ID,
-    5603088321: ABDULLO_TG_ID,
+    5603088321: DAVRBEK_TG_ID,
+    6931958983: DAVRBEK_TG_ID,
     6001619806: DAURBEK_TG_ID,
 }
 
@@ -173,13 +189,14 @@ TG_EMPLOYEE: dict[int, str] = {
     SHOXIJAXON_TG_ID: CANONICAL_SHOXIJAXON,
     OXUNJON_TG_ID: "Ravshanov Oxunjon",
     DILNOZA_TG_ID: CANONICAL_DILNOZA,
-    ABDULLO_TG_ID: CANONICAL_ABDULLO,
-    6991673998: "Sagdullaev Yunus",
+    DAVRBEK_TG_ID: CANONICAL_DAVRBEK,
+    YUNUS_TG_ID: CANONICAL_YUNUS,
+    SHUXRAT_TG_ID: CANONICAL_SHUXRAT,
     5465963344: "Shernazarov Tolib",
     DAURBEK_TG_ID: CANONICAL_DAURBEK,
     5732350707: "Toxirov Muslimbek",
     8440127425: "Ravshanov Ziyodullo",
-    PULAT_TG_ID: CANONICAL_PULAT,
+    ASADBEK_TG_ID: CANONICAL_ASADBEK,
 }
 
 EMPLOYEE_NAME_ALIASES: dict[str, int] = {
@@ -198,9 +215,9 @@ EMPLOYEE_NAME_ALIASES: dict[str, int] = {
     "Охунжон": OXUNJON_TG_ID,
     "Ravshanov Ziyodullo": 8440127425,
     "Ravshanov_Z_": 8440127425,
-    CANONICAL_ABDULLO: ABDULLO_TG_ID,
-    "Mustafoev Abdullo": ABDULLO_TG_ID,
-    "Abdullo Mustafoyev": ABDULLO_TG_ID,
+    CANONICAL_DAVRBEK: DAVRBEK_TG_ID,
+    "Mustafoev Abdullo": DAVRBEK_TG_ID,
+    "Abdullo Mustafoyev": DAVRBEK_TG_ID,
     "Zaynitdinov Diyorbek": ABDULLO_TG_ID,
     CANONICAL_DILNOZA: DILNOZA_TG_ID,
     "Ruziboev Sindor": DILNOZA_TG_ID,
@@ -209,15 +226,21 @@ EMPLOYEE_NAME_ALIASES: dict[str, int] = {
     "Тохиров Муслимбек": 5732350707,
     "Shernazarov Tolib": 5465963344,
     "Толиб Шерназаров": 5465963344,
-    "Sagdullaev Yunus": 6991673998,
-    "Sagdullaev": 6991673998,
-    CANONICAL_PULAT: PULAT_TG_ID,
-    "Rahabboev Pulat": PULAT_TG_ID,
-    "Ражаббоев Пулат": PULAT_TG_ID,
-    "Рахаббоев Пулат": PULAT_TG_ID,
-    "Tuvalov Farrux": PULAT_TG_ID,
-    "Тувалов Фаррух": PULAT_TG_ID,
-    "Тувалов Farrux": PULAT_TG_ID,
+    CANONICAL_YUNUS: YUNUS_TG_ID,
+    "Sagdullaev Yunus": YUNUS_TG_ID,
+    "Sagdullaev": YUNUS_TG_ID,
+    "Сагдуллаев Юнус": YUNUS_TG_ID,
+    CANONICAL_SHUXRAT: SHUXRAT_TG_ID,
+    "Shodiboev Shuxrat": SHUXRAT_TG_ID,
+    CANONICAL_ASADBEK: ASADBEK_TG_ID,
+    "Rajabov Asadbek": ASADBEK_TG_ID,
+    "Ражабов Асадбек": ASADBEK_TG_ID,
+    "Rahabboev Pulat": ASADBEK_TG_ID,
+    "Ражаббоев Пулат": ASADBEK_TG_ID,
+    "Рахаббоев Пулат": ASADBEK_TG_ID,
+    "Tuvalov Farrux": ASADBEK_TG_ID,
+    "Тувалов Фаррух": ASADBEK_TG_ID,
+    "Тувалов Farrux": ASADBEK_TG_ID,
 }
 
 SHORT_NAME_ALIASES: dict[str, str] = {
@@ -227,9 +250,9 @@ SHORT_NAME_ALIASES: dict[str, str] = {
     "ravshanov_z_": "Ravshanov Ziyodullo",
     "ravshanov z": "Ravshanov Ziyodullo",
     "ziyodullo": "Ravshanov Ziyodullo",
-    "abdullo mustafoyev": CANONICAL_ABDULLO,
-    "mustafoyev abdullo": CANONICAL_ABDULLO,
-    "mustafoev abdullo": CANONICAL_ABDULLO,
+    "abdullo mustafoyev": CANONICAL_DAVRBEK,
+    "mustafoyev abdullo": CANONICAL_DAVRBEK,
+    "mustafoev abdullo": CANONICAL_DAVRBEK,
     "abdullo": CANONICAL_ABDULLO,
     "diyorbek": CANONICAL_ABDULLO,
     "zaynitdinov diyorbek": CANONICAL_ABDULLO,
@@ -250,21 +273,37 @@ SHORT_NAME_ALIASES: dict[str, str] = {
     "anvarov daurbek": CANONICAL_DAURBEK,
     "daurbek": CANONICAL_DAURBEK,
     "даврбек": CANONICAL_DAURBEK,
-    "sagdullaev": "Sagdullaev Yunus",
-    "yunus": "Sagdullaev Yunus",
+    "sagdullaev": CANONICAL_YUNUS,
+    "yunus": CANONICAL_YUNUS,
+    "юнус": CANONICAL_YUNUS,
+    "сагдуллаев юнус": CANONICAL_YUNUS,
     "shoxijaxon": CANONICAL_SHOXIJAXON,
     "shohijaxon": CANONICAL_SHOXIJAXON,
     "ozodbek": CANONICAL_SHOXIJAXON,
     "эргашев": CANONICAL_SHOXIJAXON,
-    "pulat": CANONICAL_PULAT,
-    "rajabboev pulat": CANONICAL_PULAT,
-    "rahabboev pulat": CANONICAL_PULAT,
-    "tuvalov farrux": CANONICAL_PULAT,
-    "farrux": CANONICAL_PULAT,
-    "тувалов фаррух": CANONICAL_PULAT,
+    "pulat": CANONICAL_ASADBEK,
+    "rajabboev pulat": CANONICAL_ASADBEK,
+    "rahabboev pulat": CANONICAL_ASADBEK,
+    "tuvalov farrux": CANONICAL_ASADBEK,
+    "farrux": CANONICAL_ASADBEK,
+    "rajabov asadbek": CANONICAL_ASADBEK,
+    "ражабов асадбек": CANONICAL_ASADBEK,
+    "asadbek": CANONICAL_ASADBEK,
+    "давронов дарвбек": CANONICAL_DAVRBEK,
+    "davrbek": CANONICAL_DAVRBEK,
+    "shuxrat": CANONICAL_SHUXRAT,
+    "шухрат": CANONICAL_SHUXRAT,
+    "тувалов фаррух": CANONICAL_ASADBEK,
 }
 
+ASADBEK_DISPLAY_NAMES: tuple[str, ...] = (
+    CANONICAL_ASADBEK,
+    "Ражабов Асадбек",
+    "Rajabov Asadbek",
+)
+
 PULAT_DISPLAY_NAMES: tuple[str, ...] = (
+    CANONICAL_ASADBEK,
     CANONICAL_PULAT,
     "Rahabboev Pulat",
     "Ражаббоев Пулат",
@@ -289,6 +328,37 @@ OZODBEK_DISPLAY_NAMES: tuple[str, ...] = (
     "Yadullaev Umidjon",
     "Ядуллаев Умиджон",
 )
+
+YUNUS_LEGACY_NAMES: frozenset[str] = frozenset(
+    {
+        "sagdullaev yunus",
+        "сагдуллаев юнус",
+        "yunus",
+        "юнус",
+    }
+)
+
+DAVRBEK_NAME_KEYS: frozenset[str] = frozenset(
+    {
+        "davronov davrbek",
+        "давронов дарвбек",
+        "davrbek",
+        "дарвбек",
+    }
+)
+
+ASADBEK_NAME_KEYS: frozenset[str] = frozenset(
+    {
+        "rajabov asadbek",
+        "ражабов асадбек",
+        "asadbek",
+        "асадбек",
+    }
+)
+
+
+def is_yunus_legacy(name: str) -> bool:
+    return _alias_key(name) in YUNUS_LEGACY_NAMES
 
 
 def is_abdullo_legacy(name: str) -> bool:
@@ -351,18 +421,24 @@ def canonical_employee_name(name: str) -> str:
     raw = (name or "").strip()
     if not raw:
         return raw
+    if is_yunus_legacy(raw):
+        return CANONICAL_YUNUS
     if is_sindor_legacy(raw) or is_dilnoza_name(raw):
         return CANONICAL_DILNOZA
-    if is_abdullo_legacy(raw) or is_diyorbek_name(raw):
+    if is_abdullo_legacy(raw) or _alias_key(raw) in DAVRBEK_NAME_KEYS:
+        return CANONICAL_DAVRBEK
+    if is_diyorbek_name(raw):
         return CANONICAL_DIYORBEK
-    if is_tuvalov_legacy(raw) or is_pulat_name(raw):
-        return CANONICAL_PULAT
+    if is_tuvalov_legacy(raw) or is_pulat_name(raw) or _alias_key(raw) in ASADBEK_NAME_KEYS:
+        return CANONICAL_ASADBEK
     if is_ozodbek_legacy(raw) or is_shoxijaxon_name(raw):
         return CANONICAL_SHOXIJAXON
     return raw
 
 
-SKLAD_PULAT_NAME = "Ражаббоев Пулат"
+SKLAD_DAVRBEK_NAME = "Давронов Дарвбек"
+SKLAD_ASADBEK_NAME = "Ражабов Асадбек"
+SKLAD_PULAT_NAME = SKLAD_ASADBEK_NAME
 SKLAD_SHOXIJAXON_NAME = "Ibodullaev Shoxijaxon"
 SKLAD_FARRUX_NAME = SKLAD_PULAT_NAME
 SKLAD_OZODBek_NAME = SKLAD_SHOXIJAXON_NAME
@@ -390,7 +466,13 @@ def sklad_employee_name(name: str) -> str:
     if _alias_key(raw) in UMID_LEGACY_KEYS or raw in OZODBEK_DISPLAY_NAMES + SHOXIJAXON_DISPLAY_NAMES:
         return SKLAD_SHOXIJAXON_NAME
     if is_tuvalov_legacy(raw) or is_pulat_name(raw) or raw in TUVALOV_DISPLAY_NAMES + PULAT_DISPLAY_NAMES:
-        return SKLAD_PULAT_NAME
+        return SKLAD_ASADBEK_NAME
+    if is_abdullo_legacy(raw) or _alias_key(raw) in DAVRBEK_NAME_KEYS or raw in (
+        "Mustafoev Abdullo",
+        "Мустафоев Абдулло",
+        CANONICAL_DAVRBEK,
+    ):
+        return SKLAD_DAVRBEK_NAME
     if is_sindor_legacy(raw) or _alias_key(raw) == "рузибоев синдор":
         return CANONICAL_DILNOZA
     return raw
@@ -400,14 +482,37 @@ def all_team_tg_ids() -> frozenset[int]:
     return frozenset(TG_EMPLOYEE.keys()) | frozenset(LEGACY_TG_ID_MAP.keys())
 
 
-def operator_display_name(tg_id: int) -> str:
+def is_team_member(
+    telegram_id: int | None,
+    *,
+    extra_admin_ids: frozenset[int] | set[int] | None = None,
+) -> bool:
+    if is_registered_team_member(telegram_id):
+        return True
+    if extra_admin_ids and telegram_id is not None and int(telegram_id) in extra_admin_ids:
+        return True
+    return False
+
+
+def operator_display_name(tg_id: int, full_name: str | None = None) -> str:
     u = int(tg_id)
     if u in TG_EMPLOYEE:
         return TG_EMPLOYEE[u]
     canon = canonical_tg_id(u)
     if canon and canon in TG_EMPLOYEE:
         return TG_EMPLOYEE[canon]
+    if full_name:
+        raw = full_name.strip()
+        if raw:
+            canon_name = canonical_employee_name(raw)
+            if canon_name and canon_name != raw:
+                return canon_name
+            return raw
     return f"ID {tg_id}"
+
+
+def display_name_for_user(tg_id: int, full_name: str | None = None) -> str:
+    return operator_display_name(tg_id, full_name)
 
 
 def resolve_employee_tg_id(name: str) -> int | None:
@@ -455,7 +560,7 @@ def migrate_sqlite_employee_row(
     if legacy_id and not pulat_id:
         cursor.execute(
             "UPDATE employees SET name = ?, telegram_id = ? WHERE id = ?",
-            (SKLAD_PULAT_NAME, PULAT_TG_ID, legacy_id),
+            (SKLAD_ASADBEK_NAME, ASADBEK_TG_ID, legacy_id),
         )
         return "renamed"
 
@@ -463,24 +568,32 @@ def migrate_sqlite_employee_row(
         cursor.execute("UPDATE employees SET is_active = 0 WHERE id = ?", (legacy_id,))
         cursor.execute(
             "UPDATE employees SET name = ?, telegram_id = ? WHERE id = ?",
-            (SKLAD_PULAT_NAME, PULAT_TG_ID, pulat_id),
+            (SKLAD_ASADBEK_NAME, ASADBEK_TG_ID, pulat_id),
         )
         return "deactivated_legacy"
 
     if not pulat_id and default_password is not None:
+        cursor.execute("SELECT id FROM employees WHERE name = ?", (SKLAD_ASADBEK_NAME,))
+        existing = cursor.fetchone()
+        if existing:
+            cursor.execute(
+                "UPDATE employees SET telegram_id = ?, password = ?, is_active = 1 WHERE id = ?",
+                (ASADBEK_TG_ID, default_password, int(existing["id"])),
+            )
+            return "updated"
         cursor.execute(
             """
             INSERT INTO employees (name, role, is_active, created_at, password, telegram_id)
             VALUES (?, 'employee', 1, ?, ?, ?)
             """,
-            (SKLAD_PULAT_NAME, now_iso, default_password, PULAT_TG_ID),
+            (SKLAD_ASADBEK_NAME, now_iso, default_password, ASADBEK_TG_ID),
         )
         return "inserted"
 
     if pulat_id:
         cursor.execute(
             "UPDATE employees SET name = ?, telegram_id = ? WHERE id = ?",
-            (SKLAD_PULAT_NAME, PULAT_TG_ID, pulat_id),
+            (SKLAD_ASADBEK_NAME, ASADBEK_TG_ID, pulat_id),
         )
     return "ok"
 
@@ -488,7 +601,7 @@ def migrate_sqlite_employee_row(
 def build_employee_tg_ids_dict() -> dict[str, int]:
     out: dict[str, int] = {}
     for display in PULAT_DISPLAY_NAMES + TUVALOV_DISPLAY_NAMES:
-        out[display] = PULAT_TG_ID
+        out[display] = ASADBEK_TG_ID
     for display in SHOXIJAXON_DISPLAY_NAMES + OZODBEK_DISPLAY_NAMES:
         out[display] = SHOXIJAXON_TG_ID
     for alias, tid in EMPLOYEE_NAME_ALIASES.items():
