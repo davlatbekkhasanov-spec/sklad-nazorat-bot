@@ -1,4 +1,7 @@
-"""ASSIGNMENTS_CURRENT.txt → groups.xlsx (Pulat / Shoxijaxon)."""
+"""Legacy: ASSIGNMENTS_CURRENT.txt → groups.xlsx (manual overrides).
+
+Source of truth: Номенклатура Excel — use scripts/import_nomenclature_xlsx.py instead.
+"""
 
 from __future__ import annotations
 

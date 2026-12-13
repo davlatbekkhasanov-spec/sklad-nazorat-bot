@@ -154,6 +154,7 @@ ACTIVE_SKLAD_EMPLOYEE_NAMES: frozenset[str] = frozenset(
         "Равшанов Зиёдулло",
         SKLAD_DAVRBEK_NAME,
         "Azatova Dilnoza",
+        CANONICAL_SHUXRAT,
     }
 )
 
@@ -166,6 +167,7 @@ DEFAULT_PASSWORDS = {
         "Равшанов Зиёдулло": "816452",
         SKLAD_DAVRBEK_NAME: "540927",
         "Azatova Dilnoza": "673184",
+        CANONICAL_SHUXRAT: SHUXRAT_SKLAD_PASSWORD,
     }.items()
     if name in ACTIVE_SKLAD_EMPLOYEE_NAMES
 }
