@@ -21,4 +21,5 @@ Branch `cursor/folders-sync-c1dc` already matched Excel exactly; that work never
 - Restore `groups.xlsx`, `ASSIGNMENTS_CURRENT.txt`, `scripts/import_nomenclature_xlsx.py` from nomenclature Excel.
 - Add `CANONICAL_SHUXRAT` to `ACTIVE_SKLAD_EMPLOYEE_NAMES` + default password (otherwise `_migrate_deactivate_legacy_staff` would deactivate Shuxrat after sync).
 - Copy Excel to `tools/Номенклатура.0.2 (4).xlsx`.
-- Deploy → startup sync + optional `/reimport`.
+- Deploy `0ab233d2-bfbc-4776-bf99-79fcdb20925d` (SUCCESS) → startup `sync_assignments_from_excel`.
+- Post-deploy SSH verify: `tools/diff_assignments_db.py` → 184 assignments, 0 mismatches vs `groups.xlsx`.
