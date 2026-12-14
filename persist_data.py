@@ -35,6 +35,28 @@ def has_railway_volume() -> bool:
     return bool((os.getenv("RAILWAY_VOLUME_MOUNT_PATH", "") or "").strip())
 
 
+def _on_railway() -> bool:
+    return bool((os.getenv("RAILWAY_ENVIRONMENT", "") or "").strip())
+
+
+def warn_if_ephemeral_db(db_path: str) -> None:
+    """Railway without a volume loses anything not under the mount path on redeploy."""
+    if not _on_railway() or has_railway_volume():
+        return
+    abs_path = os.path.abspath(db_path)
+    if abs_path.startswith("/data"):
+        log.critical(
+            "RAILWAY VOLUME YO'Q — deploydan keyin /data o'chadi! "
+            "Railway: Service -> Volumes -> Add -> Mount path /data"
+        )
+        return
+    log.critical(
+        "Railway: SQLite %s ephemeral (volume yo'q). "
+        "DB_PATH=/data/sklad_bot.db va /data volume majburiy.",
+        abs_path,
+    )
+
+
 def migrate_legacy_db(target_path: str, *extra_legacy: str) -> str | None:
     target = os.path.abspath(target_path)
     if os.path.isfile(target) and os.path.getsize(target) > 512:
@@ -103,12 +125,8 @@ def bootstrap_persistence(
     ensure_data_dir(path)
     migrated_from = migrate_legacy_db(path, *legacy_names)
     backup_file = startup_sqlite_backup(path)
+    warn_if_ephemeral_db(path)
     volume = has_railway_volume()
-    if not volume and path.startswith("/data"):
-        log.critical(
-            "RAILWAY VOLUME YO'Q — deploydan keyin /data o'chadi! "
-            "Railway: Service -> Volumes -> Add -> Mount path /data"
-        )
     return {
         "db_path": path,
         "volume": volume,
