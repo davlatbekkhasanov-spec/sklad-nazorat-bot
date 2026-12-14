@@ -1293,7 +1293,10 @@ def import_from_excel(excel_path: str):
 
 
 def sync_assignments_from_excel(excel_path: str) -> str:
-    """Excel bo‘yicha biriktmalarni DB bilan moslashtiradi (ortiqchalarini o‘chiradi)."""
+    """Excel bo‘yicha biriktmalarni DB bilan moslashtiradi (ortiqchalarini o‘chiradi).
+
+    submissions / folder_marks / cycles hech qachon o‘chirilmaydi — faqat assignments qatori.
+    """
     import_default_employees()
 
     if not os.path.exists(excel_path):
@@ -1366,22 +1369,6 @@ def sync_assignments_from_excel(excel_path: str) -> str:
             pass
 
     removed_folders: list[str] = []
-    cursor.execute("SELECT id, name FROM folders")
-    for frow in cursor.fetchall():
-        fname = (frow["name"] or "").strip()
-        fid = int(frow["id"])
-        if fname in desired_folder_names:
-            continue
-        cursor.execute("SELECT 1 FROM assignments WHERE folder_id = ? LIMIT 1", (fid,))
-        if cursor.fetchone():
-            continue
-        for table in ("submissions", "folder_marks"):
-            cursor.execute(f"SELECT 1 FROM {table} WHERE folder_id = ? LIMIT 1", (fid,))
-            if cursor.fetchone():
-                break
-        else:
-            cursor.execute("DELETE FROM folders WHERE id = ?", (fid,))
-            removed_folders.append(fname)
 
     conn.commit()
     ensure_default_passwords()
