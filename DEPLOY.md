@@ -8,7 +8,8 @@
 
 ## Deploydan keyin «0 dan» bo‘lib qolmasligi
 
-1. `DB_PATH=sklad_bot.db` ni `.env` da qoldiring.
+1. **Railway:** `DB_PATH=/data/sklad_bot.db` va **Volume** mount `/data` (aks holda deployda barcha hisobotlar yo‘qoladi).
+   Lokal dev: `DB_PATH=sklad_bot.db` mumkin.
 2. **Vaqt:** `TZ=Asia/Tashkent` (Railway UTC bo‘lsa soat 5 soat orqada chiqmasin).
 3. **Guruh hisoboti:** PNG kartochka (1200px, Noto shrift). O‘chirish: `GROUP_REPORT_CARD=0`.
 4. **Shrift:** `assets/fonts/NotoSans-*.ttf` repoda — Railwayda ham kirill to‘g‘ri chiqadi.
